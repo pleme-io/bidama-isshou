@@ -683,7 +683,7 @@ span_name: A declared span's parts, as lc_d_spans returns them: [name, from, to,
     span_name([:cook, :fried, :served, 300]) #=> :cook
 """
 def span_name(s)
-  s[0]
+  first(s)
 end
 
 @doc """
@@ -2296,7 +2296,7 @@ ev_type: An event's type.
     ev_type(ev(:reading, 30, [[:value, 7]])) #=> :reading
 """
 def ev_type(ev)
-  ev[0]
+  first(ev)
 end
 
 @doc """
@@ -2416,7 +2416,7 @@ refusal_position: The position in the log of a refused event.
     refusal_position([0, :fly, :unknown_event, nil]) #=> 0
 """
 def refusal_position(r)
-  r[0]
+  first(r)
 end
 
 @doc """
@@ -2464,7 +2464,7 @@ breach_position: The position in the log of a breaching event.
     breach_position([6, :use, :use, [:quality_ok]]) #=> 6
 """
 def breach_position(b)
-  b[0]
+  first(b)
 end
 
 @doc """
