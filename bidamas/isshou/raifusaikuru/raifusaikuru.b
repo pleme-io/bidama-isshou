@@ -842,6 +842,11 @@ def d_name(d)
   d[1]
 end
 
+@doc """
+d_flat: A definition's clauses, flattened.
+
+    first(d_flat(example_consumable)) #=> [:lc_states, %i[sealed open spent discarded]]
+"""
 def d_flat(d)
   d[2]
 end
@@ -891,6 +896,11 @@ def d_rests(d)
   d[6]
 end
 
+@doc """
+d_fields: A definition's fields, [name, initial], in declaration order.
+
+    first(d_fields(example_consumable)) #=> [:uses, 0]
+"""
 def d_fields(d)
   d[7]
 end
@@ -931,6 +941,11 @@ def d_event_names(d)
   d_names(d, 8)
 end
 
+@doc """
+d_edges: A definition's transition rows, [:lc_edge, from, event, to, effects, capability].
+
+    first(d_edges(example_consumable)) #=> [:lc_edge, :sealed, :open, :open, [[:stamp, :opened_at]], nil]
+"""
 def d_edges(d)
   d[9]
 end
@@ -953,6 +968,11 @@ def d_capabilities(d)
   map((g) -> g[1], d[10])
 end
 
+@doc """
+d_permits: A definition's permit clauses.
+
+    first(d_permits(example_consumable))[1] #=> :use
+"""
 def d_permits(d)
   d[11]
 end
