@@ -305,6 +305,7 @@ use(
     is_empty
     last
     push
+    second
     size
     take_n
   ]
@@ -870,7 +871,7 @@ def rule_row(g, r)
     [nil, nil]
   else
     [
-      isshou::raifusaikuru::text(isshou::raifusaikuru::task_name(t)),
+      isshou::raifusaikuru::text(first(t)),
       isshou::raifusaikuru::task_escalate_after(t)
     ]
   end
@@ -899,7 +900,7 @@ def task_evidence_rel(d)
         map(
           fn(k)
             [
-              isshou::raifusaikuru::text(isshou::raifusaikuru::task_name(t)),
+              isshou::raifusaikuru::text(first(t)),
               isshou::raifusaikuru::text(k)
             ]
           end,
@@ -970,9 +971,7 @@ end
 steps_model: Records and states joined, with the phase each record found its entity in.
 """
 def steps_model(d, events, states)
-  start = isshou::raifusaikuru::text(
-    isshou::raifusaikuru::phase(isshou::raifusaikuru::initial(d))
-  )
+  start = isshou::raifusaikuru::text(first(isshou::raifusaikuru::initial(d)))
   view(
     d,
     "steps",
@@ -1568,7 +1567,7 @@ and then its elapsed time runs to `now`, like an open task's. over_limit is
 the elapsed time past the declared limit (NULL with no limit, or abandoned).
 """
 def span_models(d, sp, steps, current, now)
-  s = isshou::raifusaikuru::text(isshou::raifusaikuru::span_name(sp))
+  s = isshou::raifusaikuru::text(first(sp))
   limit = isshou::raifusaikuru::span_limit(sp)
   first_row = [
     kueri::derive(:la_first, kueri::row_number([:entity], [:seq])),
@@ -2110,15 +2109,11 @@ def history_line(r, s)
   folded = isshou::nisshi::rec_admitted?(r)
   b = last(isshou::raifusaikuru::breaches(s))
   rf = last(isshou::raifusaikuru::refused(s))
-  breach = if folded and
-      b != nil and
-      isshou::raifusaikuru::breach_position(b) == pos
+  breach = if folded and b != nil and first(b) == pos
     b
   end
-  refusal = if folded and
-      rf != nil and
-      isshou::raifusaikuru::refusal_position(rf) == pos
-    isshou::raifusaikuru::text(isshou::raifusaikuru::refusal_kind(rf))
+  refusal = if folded and rf != nil and first(rf) == pos
+    isshou::raifusaikuru::text(first(rf))
   end
   rules = if breach.nil?
     nil
@@ -2141,7 +2136,7 @@ def history_line(r, s)
   # The keys are fixed, so they are written in code-point order here rather
   # than sorted per line (the benchmark's hot path; el_canon_object still
   # orders the fields, whose names are the definition's).
-  "{\"breach\":#{isshou::nisshi::canon(rules)},\"breach_capability\":#{isshou::nisshi::canon(capability)},\"entity\":#{json_stringify(isshou::nisshi::rec_entity(r))}#{fields},\"phase\":#{json_stringify(isshou::raifusaikuru::text(isshou::raifusaikuru::phase(s)))},\"replay_refusal\":#{isshou::nisshi::canon(refusal)},\"seq\":#{to_s(isshou::nisshi::rec_seq(r))}}"
+  "{\"breach\":#{isshou::nisshi::canon(rules)},\"breach_capability\":#{isshou::nisshi::canon(capability)},\"entity\":#{json_stringify(isshou::nisshi::rec_entity(r))}#{fields},\"phase\":#{json_stringify(isshou::raifusaikuru::text(first(s)))},\"replay_refusal\":#{isshou::nisshi::canon(refusal)},\"seq\":#{to_s(isshou::nisshi::rec_seq(r))}}"
 end
 
 @doc """
@@ -3374,7 +3369,7 @@ def example_differential(db, ms, s)
           cons(
             first(es),
             cons(
-              isshou::raifusaikuru::text(isshou::raifusaikuru::phase(es[1])),
+              isshou::raifusaikuru::text(first(es[1])),
               map((kv) -> kv[1], isshou::raifusaikuru::fields(es[1]))
             )
           )

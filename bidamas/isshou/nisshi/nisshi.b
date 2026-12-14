@@ -273,7 +273,6 @@ use("isshou/raifusaikuru", %i[int_at_least? lc_define])
 use("junjo", [:sort_stable_by])
 use("kansuu", [:maybe])
 
-use("kyohi")
 use("moji", [:bracketed])
 
 use(
@@ -304,8 +303,6 @@ use(
     chain_genesis
     chain_link
     is_hash_hex
-    keypair_public
-    keypair_secret
     sign_message
     signing_keypair
     verify_message
@@ -316,10 +313,7 @@ use("shuugou", %i[lookup set_equal unique])
 
 legacy_names("0.1.1", "el")
 
-legacy_names(
-  "0.1.2",
-  [%w[refusal_detail kyohi::why], %w[refusal_kind kyohi::kind]]
-)
+legacy_names("0.1.2")
 
 # ── the format ─────────────────────────────────────────────────────────────
 
@@ -2329,14 +2323,14 @@ control_rows: One damaged copy per break kind: [kind, text, public key, expected
 position]. `k` and `other` are two keypairs; the stream is signed with `k`.
 """
 def control_rows(lines, head, k, other)
-  pub = keypair_public(k)
+  pub = first(k)
   line2 = lines[2]
   line3 = lines[3]
   r3 = decode_line(isshou::raifusaikuru::example_consumable, 3, line3)
   forged = replace(
     line3,
     rec_sig(r3),
-    sign_message(keypair_secret(other), rec_hash(r3))
+    sign_message(second(other), rec_hash(r3))
   )
   unsigned = replace(line3, "\"sig\":\"#{rec_sig(r3)}\"", "\"sig\":null")
   [
@@ -2368,10 +2362,10 @@ def control_rows(lines, head, k, other)
       nil,
       1
     ],
-    [:seq, unlines(wrong_seq_lines(lines, keypair_secret(k))), pub, nil, 4],
+    [:seq, unlines(wrong_seq_lines(lines, second(k))), pub, nil, 4],
     [:unsigned, unlines(update_at(lines, 3, unsigned)), pub, nil, 3],
     [:signature, unlines(update_at(lines, 3, forged)), pub, nil, 3],
-    [:signature, unlines(lines), keypair_public(other), nil, 0],
+    [:signature, unlines(lines), first(other), nil, 0],
     [:head, unlines(all_but_last(lines)), pub, head, 4]
   ]
 end
@@ -2419,7 +2413,7 @@ end
 test "controls: a changed, dropped or reordered line, a wrong signature and every other break, each found at its position"
   k = signing_keypair("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
   other = signing_keypair("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb")
-  base = control_lines(test_path("controls"), keypair_secret(k))
+  base = control_lines(test_path("controls"), second(k))
   lines = first(base)
   head = base[1]
   intact = verify(
@@ -2430,7 +2424,7 @@ test "controls: a changed, dropped or reordered line, a wrong signature and ever
       "nisshi-test",
       isshou::raifusaikuru::example_consumable
     ),
-    keypair_public(k),
+    first(k),
     head
   )
   assert intact == [:el_intact, 5, head]
@@ -2446,7 +2440,7 @@ test "controls: a changed, dropped or reordered line, a wrong signature and ever
         "nisshi-test",
         isshou::raifusaikuru::example_consumable
       ),
-      keypair_public(k),
+      first(k),
       nil
     )
   )
@@ -2984,7 +2978,7 @@ test "sign and sig_text treat a nil key or signature as absent"
   k = signing_keypair("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
   h = "00"
   assert sign(nil, h).nil?
-  assert sign(keypair_secret(k), h) == sign_message(keypair_secret(k), h)
+  assert sign(second(k), h) == sign_message(second(k), h)
   assert sig_text(nil) == "null"
   assert sig_text("ab") == "\"ab\""
 end
