@@ -678,15 +678,6 @@ def span(name, from, to, limit)
 end
 
 @doc """
-span_name: A declared span's parts, as lc_d_spans returns them: [name, from, to, limit].
-
-    span_name([:cook, :fried, :served, 300]) #=> :cook
-"""
-def span_name(s)
-  first(s)
-end
-
-@doc """
 span_from: The state a declared span starts at.
 
     span_from([:cook, :fried, :served, 300]) #=> :fried
@@ -851,11 +842,6 @@ def d_name(d)
   d[1]
 end
 
-@doc """
-d_flat: A definition's clauses, flattened.
-
-    first(d_flat(example_consumable)) #=> [:lc_states, %i[sealed open spent discarded]]
-"""
 def d_flat(d)
   d[2]
 end
@@ -905,11 +891,6 @@ def d_rests(d)
   d[6]
 end
 
-@doc """
-d_fields: A definition's fields, [name, initial], in declaration order.
-
-    first(d_fields(example_consumable)) #=> [:uses, 0]
-"""
 def d_fields(d)
   d[7]
 end
@@ -920,7 +901,7 @@ d_names: The names of the declarations in slot `i` of a definition: the first of
     d_names([0, [[:a, 1], [:b, 2]]], 1) #=> [:a, :b]
 """
 def d_names(d, i)
-  map((x) -> first(x), d[i])
+  map(first, d[i])
 end
 
 @doc """
@@ -950,11 +931,6 @@ def d_event_names(d)
   d_names(d, 8)
 end
 
-@doc """
-d_edges: A definition's transition rows, [:lc_edge, from, event, to, effects, capability].
-
-    first(d_edges(example_consumable)) #=> [:lc_edge, :sealed, :open, :open, [[:stamp, :opened_at]], nil]
-"""
 def d_edges(d)
   d[9]
 end
@@ -977,11 +953,6 @@ def d_capabilities(d)
   map((g) -> g[1], d[10])
 end
 
-@doc """
-d_permits: A definition's permit clauses.
-
-    first(d_permits(example_consumable))[1] #=> :use
-"""
 def d_permits(d)
   d[11]
 end
@@ -1178,7 +1149,7 @@ def pb_spans(p)
     fn(n)
       problem(:duplicate_span, "span #{show(n)} is declared more than once")
     end,
-    dupes(map(span_name, spans))
+    dupes(map(first, spans))
   )
   concat_lists(flat_map(spans, (s) -> pb_span(p, s)), dup)
 end
@@ -1193,17 +1164,17 @@ one whose end no event reaches from its start.
     map(problem_kind, pb_span(p, [:s, :b, :a, 0])) #=> %i[bad_span bad_span]
 """
 def pb_span(p, s)
-  where = "span #{show(span_name(s))}"
+  where = "span #{show(first(s))}"
   states = d_states(p)
   from = span_from(s)
   to = span_to(s)
-  named = if name?(span_name(s)) and name?(from) and name?(to)
+  named = if name?(first(s)) and name?(from) and name?(to)
     []
   else
     [
       problem(
         :bad_name,
-        "lc_span(#{show(span_name(s))}, #{show(from)}, #{show(to)}, …) takes a name and two states, each a name"
+        "lc_span(#{show(first(s))}, #{show(from)}, #{show(to)}, …) takes a name and two states, each a name"
       )
     ]
   end
@@ -1283,7 +1254,7 @@ def pb_permit_logs(p)
         "capability #{show(c)} has more than one lc_permit_log"
       )
     end,
-    dupes(map((l) -> first(l), logs))
+    dupes(map(first, logs))
   )
   flatten1([bad, unknown, dup])
 end
@@ -1311,7 +1282,7 @@ def pb_links(p)
         "role #{show(r)} is declared by more than one lc_link"
       )
     end,
-    dupes(map((l) -> first(l), links))
+    dupes(map(first, links))
   )
   concat_lists(bad, dup)
 end
@@ -2291,15 +2262,6 @@ def ev(type, time, payload)
 end
 
 @doc """
-ev_type: An event's type.
-
-    ev_type(ev(:reading, 30, [[:value, 7]])) #=> :reading
-"""
-def ev_type(ev)
-  first(ev)
-end
-
-@doc """
 ev_time: An event's time, on the caller's clock.
 
     ev_time(ev(:reading, 30, [[:value, 7]])) #=> 30
@@ -2411,15 +2373,6 @@ def refused(s)
 end
 
 @doc """
-refusal_position: The position in the log of a refused event.
-
-    refusal_position([0, :fly, :unknown_event, nil]) #=> 0
-"""
-def refusal_position(r)
-  first(r)
-end
-
-@doc """
 refusal_type: The type of a refused event.
 
     refusal_type([0, :fly, :unknown_event, nil]) #=> :fly
@@ -2459,15 +2412,6 @@ def breaches(s)
 end
 
 @doc """
-breach_position: The position in the log of a breaching event.
-
-    breach_position([6, :use, :use, [:quality_ok]]) #=> 6
-"""
-def breach_position(b)
-  first(b)
-end
-
-@doc """
 breach_type: The type of a breaching event.
 
     breach_type([6, :use, :use, [:quality_ok]]) #=> :use
@@ -2504,7 +2448,7 @@ judge: The one decision about an event in a state:
     first(judge(example_consumable, initial(example_consumable), ev(:open, 1, []))) #=> :ok
 """
 def judge(d, s, ev)
-  t = ev_type(ev)
+  t = first(ev)
   if contains(d_event_names(d), t) == false
     [:refuse, :unknown_event, nil]
   else
@@ -2527,7 +2471,7 @@ is ungated, and a breach when its guard refuses at the event's time.
 def judge_row(d, s, ev, e)
   missing = filter(
     (k) -> ev_has?(ev, k) == false,
-    as_list(lookup(d_events(d), ev_type(ev)))
+    as_list(lookup(d_events(d), first(ev)))
   )
   effects = e[4]
   bad_keys = filter(
@@ -2632,7 +2576,7 @@ def lc_apply(_d, s, ev, j)
       isshou::raifusaikuru::fields(s),
       pos + 1,
       as_of(s),
-      push(refused(s), [pos, ev_type(ev), j[1], j[2]]),
+      push(refused(s), [pos, first(ev), j[1], j[2]]),
       isshou::raifusaikuru::breaches(s)
     ]
   else
@@ -2645,7 +2589,7 @@ def lc_apply(_d, s, ev, j)
     breaches = if first(j) == :breach
       push(
         isshou::raifusaikuru::breaches(s),
-        [pos, ev_type(ev), e[5], refused_rules(j[2])]
+        [pos, first(ev), e[5], refused_rules(j[2])]
       )
     else
       isshou::raifusaikuru::breaches(s)
@@ -2967,7 +2911,7 @@ def refused_rules(v)
   if is_allowed(v)
     []
   else
-    map((r) -> first(r), v[2])
+    map(first, v[2])
   end
 end
 
@@ -3028,7 +2972,7 @@ pred_has?: Whether a predicate holds an atom of op `target` anywhere inside it.
     pred_has?(present(:a), :age_lt) #=> false
 """
 def pred_has?(pr, target)
-  contains(map((a) -> first(a), atoms(pr)), target)
+  contains(map(first, atoms(pr)), target)
 end
 
 @doc """
@@ -3370,7 +3314,7 @@ per counted field). Throws :raifusaikuru_use when there is no permit or the
 capability's issuance is not logged.
 
     d = lc_define(:c, push(example_consumable_clauses, permit_log(:use, :permitted)))
-    ev_type(permit_event(d, [:permit, :c, :use, 2400, 9600, [[:uses, 37]], 5], :fryer)) #=> :permitted
+    first(permit_event(d, [:permit, :c, :use, 2400, 9600, [[:uses, 37]], 5], :fryer)) #=> :permitted
 """
 def permit_event(d, p, subject)
   lc_require(d)
@@ -3953,7 +3897,7 @@ test "a span is declared, checked when built, read back, and folds nothing"
   assert d_spans(d) ==
     [[:open_to_done, :open, :spent, 28800], [:shelf, :sealed, :open, nil]]
   s = first(d_spans(d))
-  assert [span_name(s), span_from(s), span_to(s), span_limit(s)] ==
+  assert [first(s), span_from(s), span_to(s), span_limit(s)] ==
     [:open_to_done, :open, :spent, 28800]
   # Controls, each refused when built with its kind: an undeclared state; one
   # state at both ends; an end no event reaches from the start (spent is
