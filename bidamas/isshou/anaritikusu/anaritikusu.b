@@ -305,7 +305,6 @@ use(
     is_empty
     last
     push
-    second
     size
     take_n
   ]
