@@ -290,6 +290,7 @@ use(
     push
     remove_at
     repeat
+    second
     size
     take_n
     update_at
@@ -650,15 +651,12 @@ names them (text where it names none), and every object in key order.
     normal_event(names(isshou::raifusaikuru::example_consumable), ["reading", 5, [["value", 7]]]) #=> [:reading, 5, [[:value, 7]]]
 """
 def normal_event(names, ev)
-  ty = type_named(
-    names,
-    isshou::raifusaikuru::text(isshou::raifusaikuru::ev_type(ev))
-  )
+  ty = type_named(names, isshou::raifusaikuru::text(second(ev)))
   payload = map(
     (p) -> [key_named(names, ty, key_text(first(p))), normal_value(p[1])],
     sorted_pairs(isshou::raifusaikuru::ev_payload(ev))
   )
-  isshou::raifusaikuru::ev(ty, isshou::raifusaikuru::ev_time(ev), payload)
+  isshou::raifusaikuru::ev(ty, second(ev), payload)
 end
 
 @doc """
@@ -695,9 +693,9 @@ def refusal_of(verdict)
     nil
   else
     [
-      isshou::raifusaikuru::reject_kind(verdict),
+      second(verdict),
       detail_texts(
-        isshou::raifusaikuru::reject_kind(verdict),
+        second(verdict),
         isshou::raifusaikuru::reject_detail(verdict)
       )
     ]
@@ -1680,8 +1678,8 @@ def write(log, entity, event, links, observed)
     refusal,
     entry[1],
     status_for(refusal),
-    isshou::raifusaikuru::ev_time(ev),
-    isshou::raifusaikuru::ev_type(ev)
+    second(ev),
+    second(ev)
   )
   prev = head(log)
   hash = chain_link(prev, body_text(texts))
@@ -1704,7 +1702,7 @@ step lc_admit_step took applied it and recorded the breach).
 def refusal_as(verdict, observed)
   if observed and
       isshou::raifusaikuru::admitted?(verdict) == false and
-      isshou::raifusaikuru::reject_kind(verdict) == :guard
+      second(verdict) == :guard
     nil
   else
     refusal_of(verdict)
@@ -1764,8 +1762,8 @@ def require_event(ev)
   if (
       list?(ev) and
       size(ev) == 3 and
-      isshou::raifusaikuru::name?(isshou::raifusaikuru::ev_type(ev)) and
-      integer?(isshou::raifusaikuru::ev_time(ev)) and
+      isshou::raifusaikuru::name?(second(ev)) and
+      integer?(second(ev)) and
       list?(ev[2])
     ) == false
     raise(
@@ -2700,10 +2698,8 @@ test "history: the state after every record, from read's own fold"
   back = read(p, "nisshi-doc", d)
   rm(p)
   h = history(back)
-  assert map(
-    (x) -> [rec_seq(first(x)), isshou::raifusaikuru::phase(x[1])],
-    h
-  ) == [[0, :sealed], [1, :sealed], [2, :open]]
+  assert map((x) -> [rec_seq(first(x)), second(x[1])], h) ==
+    [[0, :sealed], [1, :sealed], [2, :open]]
   assert h[1][1] == h[0][1]
   # The identity: the last row per entity is el_state's, and every row is
   # raifusaikuru's own fold over that entity's admitted records so far.
@@ -2880,12 +2876,12 @@ test "the state as of a time: the records at or before it, folded as read folds 
   # the item is open.
   at1000 = state_at(log, "item-1", 1000)
   assert [
-    isshou::raifusaikuru::phase(at1000),
+    second(at1000),
     isshou::raifusaikuru::value(at1000, :quality),
     isshou::raifusaikuru::value(at1000, :read_at)
   ] == [:sealed, 10, 1000]
   assert state_at(log, "item-1", 1500) == at1000
-  assert isshou::raifusaikuru::phase(state_at(log, "item-1", 2000)) == :open
+  assert second(state_at(log, "item-1", 2000)) == :open
   # The identity: at the last record's time it is el_state; at each record's
   # time it is el_history's state after that record.
   assert state_at(log, "item-1", 2000) == state(log, "item-1")
