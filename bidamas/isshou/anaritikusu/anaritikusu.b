@@ -924,7 +924,7 @@ def view(d, suffix, from, pipeline)
 end
 
 def field_names(d)
-  map((ft) -> first(ft), field_types(d))
+  map(first, field_types(d))
 end
 
 @doc """

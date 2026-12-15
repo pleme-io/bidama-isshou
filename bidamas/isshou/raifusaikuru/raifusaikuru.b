@@ -2923,16 +2923,25 @@ def verdict_capability(v)
 end
 
 @doc """
+verdict_reasons: The reasons a verdict refused for, in the guard's order; [] when allowed.
+
+    verdict_reasons([:allowed, :use]) #=> []
+"""
+def verdict_reasons(v)
+  if is_allowed(v)
+    []
+  else
+    v[2]
+  end
+end
+
+@doc """
 refused_rules: The refusing rules' names, in the guard's order; [] when allowed.
 
     refused_rules(allowed(example_consumable, state_of(example_consumable, [ev(:open, 0, [])]), :use, 10)) #=> %i[reading_fresh quality_ok]
 """
 def refused_rules(v)
-  if is_allowed(v)
-    []
-  else
-    map(first, v[2])
-  end
+  map(first, verdict_reasons(v))
 end
 
 @doc """
@@ -3075,11 +3084,7 @@ why: Each refusal as a sentence a person can act on:
     why([:allowed, :use]) #=> []
 """
 def why(v)
-  if is_allowed(v)
-    []
-  else
-    map(reason_text, v[2])
-  end
+  map(reason_text, verdict_reasons(v))
 end
 
 # ── permits ────────────────────────────────────────────────────────────────
@@ -3461,7 +3466,8 @@ test "the empty case: no events give the initial state, which may not be used"
   # the three whose fields are absent are UNKNOWN, not passed.
   v = allowed(d, s, :use, 0)
   assert refused_rules(v) == %i[is_open reading_fresh quality_ok not_too_old]
-  assert map((r) -> r[1], v[2]) == %i[no unknown unknown unknown]
+  assert map((r) -> r[1], verdict_reasons(v)) == %i[no unknown unknown unknown]
+  assert verdict_reasons(%i[allowed use]) == []
   assert map(task_name, verdict_tasks(v)) == %i[open_one take_reading replace]
   assert no_permit_why(permit_for(d, s, :use, 0)) == :refused
 end
