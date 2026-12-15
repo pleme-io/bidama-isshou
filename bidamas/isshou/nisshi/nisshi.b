@@ -313,8 +313,6 @@ use("shuugou", %i[lookup set_equal unique])
 
 legacy_names("0.1.1", "el")
 
-legacy_names("0.1.2")
-
 # ── the format ─────────────────────────────────────────────────────────────
 
 @doc """
@@ -645,7 +643,7 @@ names them (text where it names none), and every object in key order.
     normal_event(names(isshou::raifusaikuru::example_consumable), ["reading", 5, [["value", 7]]]) #=> [:reading, 5, [[:value, 7]]]
 """
 def normal_event(names, ev)
-  ty = type_named(names, isshou::raifusaikuru::text(second(ev)))
+  ty = type_named(names, isshou::raifusaikuru::text(first(ev)))
   payload = map(
     (p) -> [key_named(names, ty, key_text(first(p))), normal_value(p[1])],
     sorted_pairs(isshou::raifusaikuru::ev_payload(ev))
@@ -1673,7 +1671,7 @@ def write(log, entity, event, links, observed)
     entry[1],
     status_for(refusal),
     second(ev),
-    second(ev)
+    first(ev)
   )
   prev = head(log)
   hash = chain_link(prev, body_text(texts))
@@ -1756,7 +1754,7 @@ def require_event(ev)
   if (
       list?(ev) and
       size(ev) == 3 and
-      isshou::raifusaikuru::name?(second(ev)) and
+      isshou::raifusaikuru::name?(first(ev)) and
       integer?(second(ev)) and
       list?(ev[2])
     ) == false
@@ -2323,15 +2321,11 @@ control_rows: One damaged copy per break kind: [kind, text, public key, expected
 position]. `k` and `other` are two keypairs; the stream is signed with `k`.
 """
 def control_rows(lines, head, k, other)
-  pub = first(k)
+  pub = second(k)
   line2 = lines[2]
   line3 = lines[3]
   r3 = decode_line(isshou::raifusaikuru::example_consumable, 3, line3)
-  forged = replace(
-    line3,
-    rec_sig(r3),
-    sign_message(second(other), rec_hash(r3))
-  )
+  forged = replace(line3, rec_sig(r3), sign_message(first(other), rec_hash(r3)))
   unsigned = replace(line3, "\"sig\":\"#{rec_sig(r3)}\"", "\"sig\":null")
   [
     [:unparseable, unlines(update_at(lines, 2, "not json")), pub, nil, 2],
@@ -2362,10 +2356,10 @@ def control_rows(lines, head, k, other)
       nil,
       1
     ],
-    [:seq, unlines(wrong_seq_lines(lines, second(k))), pub, nil, 4],
+    [:seq, unlines(wrong_seq_lines(lines, first(k))), pub, nil, 4],
     [:unsigned, unlines(update_at(lines, 3, unsigned)), pub, nil, 3],
     [:signature, unlines(update_at(lines, 3, forged)), pub, nil, 3],
-    [:signature, unlines(lines), first(other), nil, 0],
+    [:signature, unlines(lines), second(other), nil, 0],
     [:head, unlines(all_but_last(lines)), pub, head, 4]
   ]
 end
@@ -2413,7 +2407,7 @@ end
 test "controls: a changed, dropped or reordered line, a wrong signature and every other break, each found at its position"
   k = signing_keypair("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
   other = signing_keypair("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb")
-  base = control_lines(test_path("controls"), second(k))
+  base = control_lines(test_path("controls"), first(k))
   lines = first(base)
   head = base[1]
   intact = verify(
@@ -2424,7 +2418,7 @@ test "controls: a changed, dropped or reordered line, a wrong signature and ever
       "nisshi-test",
       isshou::raifusaikuru::example_consumable
     ),
-    first(k),
+    second(k),
     head
   )
   assert intact == [:el_intact, 5, head]
@@ -2440,7 +2434,7 @@ test "controls: a changed, dropped or reordered line, a wrong signature and ever
         "nisshi-test",
         isshou::raifusaikuru::example_consumable
       ),
-      first(k),
+      second(k),
       nil
     )
   )
@@ -2978,7 +2972,7 @@ test "sign and sig_text treat a nil key or signature as absent"
   k = signing_keypair("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
   h = "00"
   assert sign(nil, h).nil?
-  assert sign(second(k), h) == sign_message(second(k), h)
+  assert sign(first(k), h) == sign_message(first(k), h)
   assert sig_text(nil) == "null"
   assert sig_text("ab") == "\"ab\""
 end

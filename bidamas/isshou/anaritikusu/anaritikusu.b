@@ -870,7 +870,7 @@ def rule_row(g, r)
     [nil, nil]
   else
     [
-      isshou::raifusaikuru::text(first(t)),
+      isshou::raifusaikuru::text(second(t)),
       isshou::raifusaikuru::task_escalate_after(t)
     ]
   end
@@ -899,7 +899,7 @@ def task_evidence_rel(d)
         map(
           fn(k)
             [
-              isshou::raifusaikuru::text(first(t)),
+              isshou::raifusaikuru::text(second(t)),
               isshou::raifusaikuru::text(k)
             ]
           end,
@@ -970,7 +970,7 @@ end
 steps_model: Records and states joined, with the phase each record found its entity in.
 """
 def steps_model(d, events, states)
-  start = isshou::raifusaikuru::text(first(isshou::raifusaikuru::initial(d)))
+  start = isshou::raifusaikuru::text(second(isshou::raifusaikuru::initial(d)))
   view(
     d,
     "steps",
@@ -2112,7 +2112,7 @@ def history_line(r, s)
     b
   end
   refusal = if folded and rf != nil and first(rf) == pos
-    isshou::raifusaikuru::text(first(rf))
+    isshou::raifusaikuru::text(rf[2])
   end
   rules = if breach.nil?
     nil
@@ -2135,7 +2135,7 @@ def history_line(r, s)
   # The keys are fixed, so they are written in code-point order here rather
   # than sorted per line (the benchmark's hot path; el_canon_object still
   # orders the fields, whose names are the definition's).
-  "{\"breach\":#{isshou::nisshi::canon(rules)},\"breach_capability\":#{isshou::nisshi::canon(capability)},\"entity\":#{json_stringify(isshou::nisshi::rec_entity(r))}#{fields},\"phase\":#{json_stringify(isshou::raifusaikuru::text(first(s)))},\"replay_refusal\":#{isshou::nisshi::canon(refusal)},\"seq\":#{to_s(isshou::nisshi::rec_seq(r))}}"
+  "{\"breach\":#{isshou::nisshi::canon(rules)},\"breach_capability\":#{isshou::nisshi::canon(capability)},\"entity\":#{json_stringify(isshou::nisshi::rec_entity(r))}#{fields},\"phase\":#{json_stringify(isshou::raifusaikuru::text(second(s)))},\"replay_refusal\":#{isshou::nisshi::canon(refusal)},\"seq\":#{to_s(isshou::nisshi::rec_seq(r))}}"
 end
 
 @doc """
@@ -3368,7 +3368,7 @@ def example_differential(db, ms, s)
           cons(
             first(es),
             cons(
-              isshou::raifusaikuru::text(first(es[1])),
+              isshou::raifusaikuru::text(second(es[1])),
               map((kv) -> kv[1], isshou::raifusaikuru::fields(es[1]))
             )
           )
