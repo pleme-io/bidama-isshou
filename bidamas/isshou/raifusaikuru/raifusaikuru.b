@@ -2928,11 +2928,7 @@ verdict_reasons: The reasons a verdict refused for, in the guard's order; [] whe
     verdict_reasons([:allowed, :use]) #=> []
 """
 def verdict_reasons(v)
-  if is_allowed(v)
-    []
-  else
-    v[2]
-  end
+  refused_part(v, 2)
 end
 
 @doc """
@@ -2954,17 +2950,26 @@ def refused_rule(v)
 end
 
 @doc """
+refused_part: The part of a refusal at `at` (2 the reasons, 3 the tasks); [] when allowed.
+
+    refused_part([:allowed, :use], 3) #=> []
+"""
+def refused_part(v, at)
+  if is_allowed(v)
+    []
+  else
+    v[at]
+  end
+end
+
+@doc """
 verdict_tasks: The task specs a refusal asks for; [] when allowed.
 
     verdict_tasks([:allowed, :use]) #=> []
     map(task_name, verdict_tasks(allowed(example_consumable, state_of(example_consumable, [ev(:open, 0, [])]), :use, 10))) #=> %i[take_reading replace]
 """
 def verdict_tasks(v)
-  if is_allowed(v)
-    []
-  else
-    v[3]
-  end
+  refused_part(v, 3)
 end
 
 @doc """
@@ -3468,6 +3473,7 @@ test "the empty case: no events give the initial state, which may not be used"
   assert refused_rules(v) == %i[is_open reading_fresh quality_ok not_too_old]
   assert map((r) -> r[1], verdict_reasons(v)) == %i[no unknown unknown unknown]
   assert verdict_reasons(%i[allowed use]) == []
+  assert refused_part(v, 3) == verdict_tasks(v)
   assert map(task_name, verdict_tasks(v)) == %i[open_one take_reading replace]
   assert no_permit_why(permit_for(d, s, :use, 0)) == :refused
 end
